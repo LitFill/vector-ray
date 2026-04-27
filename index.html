@@ -1,0 +1,1177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Operasi Vektor · Ray Tracer Reference</title>
+<meta name="description" content="Referensi interaktif operasi vektor 3D untuk membangun ray tracer. Dot product, cross product, normalisasi, refleksi, dan refraksi — dengan visualisasi.">
+<meta property="og:title" content="Operasi Vektor · Ray Tracer Reference">
+<meta property="og:description" content="Referensi interaktif untuk ray tracer — 7 operasi vektor esensial dengan visualisasi interaktif.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;800&family=JetBrains+Mono:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+/* ─── tokens ─────────────────────────────────────────── */
+:root {
+  --bg:      #070b09;
+  --bg2:     #0c100d;
+  --bg3:     #111610;
+  --border:  #1b2018;
+  --border2: #242b20;
+  --text:    #d2cebe;
+  --text2:   #717568;
+  --text3:   #3a3e38;
+  --teal:    #28d4ae;
+  --amber:   #e8a232;
+  --blue:    #58b2f8;
+  --red:     #f07878;
+  --purple:  #ab88f0;
+  --sw: 220px;
+  --header-h: 64px;
+}
+
+/* ─── reset & base ───────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--header-h) + 24px); }
+
+body {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 300;
+  font-size: 13px;
+  line-height: 1.75;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+/* dot grid */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image: radial-gradient(circle, #1e2820 1px, transparent 1px);
+  background-size: 28px 28px;
+  opacity: 0.6;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ─── sidebar ────────────────────────────────────────── */
+#sidebar {
+  position: fixed;
+  top: 0; left: 0;
+  width: var(--sw);
+  height: 100vh;
+  background: var(--bg2);
+  border-right: 1px solid var(--border);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  padding: 28px 0 28px;
+  overflow-y: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 24px 28px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.brand-icon {
+  width: 36px; height: 36px;
+  border: 1px solid var(--teal);
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Syne', sans-serif;
+  font-size: 11px; font-weight: 800;
+  color: var(--teal);
+  letter-spacing: .05em;
+  flex-shrink: 0;
+}
+.brand-title {
+  font-family: 'Syne', sans-serif;
+  font-size: 14px; font-weight: 800;
+  color: var(--text);
+  letter-spacing: .04em;
+}
+.brand-sub {
+  font-size: 10px; font-weight: 300;
+  color: var(--text2);
+  letter-spacing: .06em;
+}
+
+.nav-list { list-style: none; padding: 0 12px; flex: 1; }
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  text-decoration: none;
+  color: var(--text2);
+  font-size: 12px;
+  font-weight: 300;
+  transition: background .15s, color .15s;
+  margin-bottom: 2px;
+  position: relative;
+}
+.nav-item:hover { background: var(--bg3); color: var(--text); }
+.nav-item.active {
+  background: var(--bg3);
+  color: var(--teal);
+  border-left: 2px solid var(--teal);
+  padding-left: 10px;
+}
+.nav-num {
+  font-size: 10px;
+  color: var(--text3);
+  min-width: 18px;
+  font-weight: 400;
+}
+.nav-item.active .nav-num { color: var(--teal); opacity: .7; }
+
+.sidebar-footer {
+  padding: 20px 24px 0;
+  border-top: 1px solid var(--border);
+  font-size: 10px;
+  color: var(--text3);
+  line-height: 1.6;
+}
+.sidebar-footer a { color: var(--text2); text-decoration: none; }
+.sidebar-footer a:hover { color: var(--teal); }
+
+/* ─── main layout ────────────────────────────────────── */
+main {
+  margin-left: var(--sw);
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+}
+
+/* ─── page header ────────────────────────────────────── */
+.page-header {
+  padding: 72px 64px 60px;
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  overflow: hidden;
+}
+.page-header::after {
+  content: 'vec3(x, y, z)';
+  position: absolute;
+  right: 56px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 48px; font-weight: 300;
+  color: var(--text3);
+  letter-spacing: .02em;
+  pointer-events: none;
+  user-select: none;
+}
+.page-header h1 {
+  font-family: 'Syne', sans-serif;
+  font-size: 42px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--text);
+  letter-spacing: -.01em;
+  margin-bottom: 16px;
+}
+.page-header h1 span { color: var(--teal); }
+.header-meta {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-size: 11px;
+  color: var(--text2);
+}
+.header-meta span { color: var(--text3); }
+.hbadge {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border2);
+  border-radius: 4px;
+  font-size: 10px;
+  color: var(--text2);
+  letter-spacing: .06em;
+}
+
+/* ─── section ────────────────────────────────────────── */
+.sec {
+  padding: 56px 64px;
+  border-bottom: 1px solid var(--border);
+}
+.sec:last-child { border-bottom: none; }
+
+.sec-header {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+.sec-num {
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text3);
+  letter-spacing: .1em;
+}
+.sec-header h2 {
+  font-family: 'Syne', sans-serif;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: -.01em;
+}
+.sec-tag {
+  font-size: 10px;
+  font-weight: 400;
+  padding: 3px 8px;
+  border-radius: 3px;
+  letter-spacing: .07em;
+  border: 1px solid var(--border2);
+  color: var(--text2);
+}
+.sec-tag.teal { border-color: var(--teal); color: var(--teal); background: rgba(40,212,174,.07); }
+.sec-tag.amber { border-color: var(--amber); color: var(--amber); background: rgba(232,162,50,.07); }
+
+.sec-lead {
+  font-size: 13px;
+  font-weight: 300;
+  color: var(--text2);
+  max-width: 620px;
+  margin-bottom: 32px;
+  line-height: 1.8;
+}
+
+.sec-body {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: start;
+}
+
+/* ─── formula block ──────────────────────────────────── */
+.formula {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 2;
+  color: var(--text);
+  white-space: pre;
+  margin-bottom: 16px;
+  overflow-x: auto;
+}
+.formula .eq { color: var(--blue); font-weight: 400; }
+.formula .dim { color: var(--text3); font-size: 10px; }
+.formula .hi { color: var(--teal); font-weight: 500; }
+
+/* ─── code block ─────────────────────────────────────── */
+.code {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 18px 20px;
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.9;
+  color: var(--text);
+  white-space: pre;
+  overflow-x: auto;
+  position: relative;
+}
+.code::before {
+  content: attr(data-lang);
+  position: absolute;
+  top: 10px; right: 14px;
+  font-size: 9px;
+  color: var(--text3);
+  letter-spacing: .08em;
+}
+.kw { color: var(--purple); font-weight: 400; }
+.fn { color: var(--amber); font-weight: 400; }
+.cm { color: var(--text3); font-style: italic; }
+.ty { color: var(--teal); }
+.li { color: var(--blue); }
+
+/* ─── insight callout ────────────────────────────────── */
+.insight {
+  border-left: 2px solid var(--teal);
+  padding: 10px 14px;
+  margin: 16px 0;
+  background: rgba(40,212,174,.05);
+  border-radius: 0 6px 6px 0;
+  font-size: 12px;
+  color: var(--text2);
+  line-height: 1.7;
+}
+.insight.amber {
+  border-left-color: var(--amber);
+  background: rgba(232,162,50,.05);
+}
+.insight.red {
+  border-left-color: var(--red);
+  background: rgba(240,120,120,.05);
+}
+.insight code {
+  background: var(--bg3);
+  padding: 1px 5px;
+  border-radius: 3px;
+  color: var(--teal);
+  font-size: 11px;
+}
+
+/* ─── canvas area ────────────────────────────────────── */
+.canvas-wrap {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 20px;
+  position: sticky;
+  top: 24px;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 200px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+}
+.controls { display: flex; flex-direction: column; gap: 10px; }
+.ctrl-row { display: flex; flex-direction: column; gap: 3px; }
+.ctrl-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--text2);
+}
+.ctrl-label .ctrl-val { color: var(--text); font-weight: 400; }
+input[type=range] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 3px;
+  background: var(--border2);
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--teal);
+  cursor: pointer;
+  border: 2px solid var(--bg2);
+}
+input[type=range]::-moz-range-thumb {
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--teal);
+  cursor: pointer;
+  border: 2px solid var(--bg2);
+}
+.canvas-readout {
+  display: flex;
+  justify-content: space-between;
+  padding: 8px 12px;
+  background: var(--bg3);
+  border-radius: 4px;
+  font-size: 11px;
+  color: var(--text2);
+  margin-top: 6px;
+}
+.canvas-readout span { color: var(--text); font-weight: 400; }
+
+/* ─── responsive ─────────────────────────────────────── */
+@media (max-width: 1100px) {
+  .sec-body { grid-template-columns: 1fr; }
+  .canvas-wrap { position: static; }
+  .page-header::after { display: none; }
+}
+
+@media (max-width: 860px) {
+  :root { --sw: 0px; }
+  #sidebar {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%;
+    height: var(--header-h);
+    flex-direction: row;
+    align-items: center;
+    padding: 0 16px;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+    overflow: hidden;
+  }
+  #sidebar .brand { padding: 0 16px 0 0; border-bottom: none; margin-bottom: 0; }
+  #sidebar .brand-sub { display: none; }
+  #sidebar .sidebar-footer { display: none; }
+  .nav-list {
+    display: flex;
+    flex-direction: row;
+    gap: 4px;
+    padding: 0;
+    overflow-x: auto;
+    flex: 1;
+  }
+  .nav-item { flex-direction: column; gap: 1px; padding: 6px 10px; font-size: 10px; white-space: nowrap; border-left: none !important; border-bottom: 2px solid transparent; border-radius: 0; }
+  .nav-item.active { border-bottom-color: var(--teal); background: transparent; }
+  .nav-num { font-size: 9px; }
+  main { margin-left: 0; margin-top: var(--header-h); }
+  .page-header { padding: 36px 24px; }
+  .page-header h1 { font-size: 28px; }
+  .sec { padding: 36px 24px; }
+  html { scroll-padding-top: calc(var(--header-h) + 12px); }
+}
+</style>
+</head>
+<body>
+
+<!-- ─── sidebar / topnav ─────────────────────────────── -->
+<nav id="sidebar">
+  <div class="brand">
+    <div class="brand-icon">RT</div>
+    <div>
+      <div class="brand-title">Vektor</div>
+      <div class="brand-sub">ray tracer reference</div>
+    </div>
+  </div>
+  <ul class="nav-list">
+    <li><a href="#s01" class="nav-item active"><span class="nav-num">01</span><span>Vec3 & Aritmetika</span></a></li>
+    <li><a href="#s02" class="nav-item"><span class="nav-num">02</span><span>Dot Product</span></a></li>
+    <li><a href="#s03" class="nav-item"><span class="nav-num">03</span><span>Cross Product</span></a></li>
+    <li><a href="#s04" class="nav-item"><span class="nav-num">04</span><span>Normalisasi</span></a></li>
+    <li><a href="#s05" class="nav-item"><span class="nav-num">05</span><span>Refleksi</span></a></li>
+    <li><a href="#s06" class="nav-item"><span class="nav-num">06</span><span>Refraksi</span></a></li>
+    <li><a href="#s07" class="nav-item"><span class="nav-num">07</span><span>Persamaan Ray</span></a></li>
+  </ul>
+  <div class="sidebar-footer">
+    referensi interaktif<br>
+    untuk ray tracer dari nol<br><br>
+    <a href="https://raytracing.github.io" target="_blank">RTIOW ↗</a>
+  </div>
+</nav>
+
+<!-- ─── main ─────────────────────────────────────────── -->
+<main>
+
+  <header class="page-header">
+    <h1>Operasi <span>Vektor</span><br>untuk Ray Tracer</h1>
+    <div class="header-meta">
+      <span class="hbadge">7 operasi</span>
+      <span class="hbadge">interaktif</span>
+      <span>geser slider · amati perubahan</span>
+    </div>
+  </header>
+
+  <!-- ── 01: Vec3 ───────────────────────────────────── -->
+  <section id="s01" class="sec">
+    <div class="sec-header">
+      <span class="sec-num">01</span>
+      <h2>Vec3 &amp; Operasi Dasar</h2>
+      <span class="sec-tag">fondasi</span>
+    </div>
+    <p class="sec-lead">Semua di ray tracer — posisi titik, arah sinar, warna piksel — direpresentasikan sebagai vektor 3D. Tiga operasi di bawah adalah tulang punggung semuanya.</p>
+    <div class="sec-body">
+      <div>
+        <pre class="formula"><span class="eq">v</span>     = (x, y, z)
+
+<span class="eq">a + b</span> = (ax+bx, ay+by, az+bz)
+<span class="eq">a - b</span> = (ax-bx, ay-by, az-bz)
+<span class="eq">t · v</span> = (t·x, t·y, t·z)
+<span class="eq">|v|</span>   = √(x² + y² + z²)  <span class="dim">← magnitude</span></pre>
+        <div class="insight">Dalam ray tracer, <strong>posisi</strong> (point) dan <strong>arah</strong> (direction) keduanya adalah Vec3. Bedanya hanya konteks pemakaiannya — arah selalu dinormalisasi, posisi tidak.</div>
+        <pre class="code" data-lang="HASKELL"><span class="kw">data</span> <span class="ty">Vec3</span> = <span class="ty">Vec3</span> <span class="ty">Double Double Double</span>
+
+<span class="fn">add</span> (<span class="ty">Vec3</span> ax ay az) (<span class="ty">Vec3</span> bx by bz)
+  = <span class="ty">Vec3</span> (ax+bx) (ay+by) (az+bz)
+
+<span class="fn">sub</span> (<span class="ty">Vec3</span> ax ay az) (<span class="ty">Vec3</span> bx by bz)
+  = <span class="ty">Vec3</span> (ax-bx) (ay-by) (az-bz)
+
+<span class="fn">scale</span> t (<span class="ty">Vec3</span> x y z)
+  = <span class="ty">Vec3</span> (t*x) (t*y) (t*z)
+
+<span class="fn">len</span> (<span class="ty">Vec3</span> x y z)
+  = sqrt (x*x + y*y + z*z)</pre>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="c01"></canvas>
+        <div class="controls">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Vektor A — sudut</span><span class="ctrl-val" id="v01a-lbl">45°</span></div>
+            <input type="range" id="v01a" min="0" max="360" value="45">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Vektor B — sudut</span><span class="ctrl-val" id="v01b-lbl">120°</span></div>
+            <input type="range" id="v01b" min="0" max="360" value="120">
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 02: Dot Product ───────────────────────────── -->
+  <section id="s02" class="sec">
+    <div class="sec-header">
+      <span class="sec-num">02</span>
+      <h2>Dot Product</h2>
+      <span class="sec-tag teal">shading</span>
+    </div>
+    <p class="sec-lead">Dot product mengukur seberapa "searah" dua vektor. Hasilnya adalah skalar, bukan vektor — sangat berguna untuk menghitung sudut dan intensitas cahaya.</p>
+    <div class="sec-body">
+      <div>
+        <pre class="formula"><span class="eq">a · b</span> = ax·bx + ay·by + az·bz
+
+<span class="eq">a · b</span> = |a| · |b| · cos(θ)
+
+<span class="dim">Jika a dan b sudah ternormalisasi:</span>
+<span class="eq">a · b</span> = cos(θ)      <span class="dim">∈ [-1, 1]</span>
+
+ 1  → searah penuh
+ 0  → tegak lurus
+-1  → berlawanan</pre>
+        <div class="insight">Lambertian diffuse shading: <code>max(0, normal · light_dir)</code> — semakin permukaan menghadap sumber cahaya, semakin terang. Dot product negatif berarti sisi yang tidak tersinari.</div>
+        <pre class="code" data-lang="HASKELL"><span class="fn">dot</span> (<span class="ty">Vec3</span> ax ay az) (<span class="ty">Vec3</span> bx by bz)
+  = ax*bx + ay*by + az*bz
+
+<span class="cm">-- Diffuse lighting (Lambertian)</span>
+<span class="fn">diffuse</span> normal lightDir =
+  max <span class="li">0</span> (dot normal lightDir)
+
+<span class="cm">-- Cek apakah ray menghadap ke luar</span>
+<span class="fn">frontFacing</span> rayDir normal =
+  dot rayDir normal < <span class="li">0</span></pre>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="c02"></canvas>
+        <div class="controls">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Vektor A — sudut</span><span class="ctrl-val" id="v02a-lbl">30°</span></div>
+            <input type="range" id="v02a" min="0" max="360" value="30">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Vektor B — sudut</span><span class="ctrl-val" id="v02b-lbl">80°</span></div>
+            <input type="range" id="v02b" min="0" max="360" value="80">
+          </div>
+        </div>
+        <div class="canvas-readout">
+          <span>a·b =</span><span id="v02-dp">0.000</span>
+          <span>θ =</span><span id="v02-ang">50°</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 03: Cross Product ─────────────────────────── -->
+  <section id="s03" class="sec">
+    <div class="sec-header">
+      <span class="sec-num">03</span>
+      <h2>Cross Product</h2>
+      <span class="sec-tag">normals</span>
+    </div>
+    <p class="sec-lead">Cross product menghasilkan vektor yang tegak lurus terhadap kedua input. Arahnya mengikuti aturan tangan kanan. Sangat penting untuk menghitung normal permukaan.</p>
+    <div class="sec-body">
+      <div>
+        <pre class="formula"><span class="eq">a × b</span> = (ay·bz − az·by,
+         az·bx − ax·bz,
+         ax·by − ay·bx)
+
+|<span class="eq">a × b</span>| = |a| · |b| · sin(θ)
+        = luas parallelogram
+
+<span class="dim">Anti-komutatif: a × b = −(b × a)</span>
+<span class="dim">Paralel: a × a = (0, 0, 0)</span></pre>
+        <div class="insight">Dipakai untuk menghitung normal segitiga dari dua edge-nya. Juga untuk membangun <em>orthonormal basis</em> (tangent, bitangent, normal) yang diperlukan di normal mapping dan path tracing.</div>
+        <pre class="code" data-lang="HASKELL"><span class="fn">cross</span> (<span class="ty">Vec3</span> ax ay az) (<span class="ty">Vec3</span> bx by bz)
+  = <span class="ty">Vec3</span> (ay*bz - az*by)
+         (az*bx - ax*bz)
+         (ax*by - ay*bx)
+
+<span class="cm">-- Normal segitiga dari 3 titik</span>
+<span class="fn">triNormal</span> p0 p1 p2 =
+  <span class="kw">let</span> e1 = sub p1 p0
+      e2 = sub p2 p0
+  <span class="kw">in</span>  normalize (cross e1 e2)</pre>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="c03"></canvas>
+        <div class="controls">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Vektor A — sudut</span><span class="ctrl-val" id="v03a-lbl">20°</span></div>
+            <input type="range" id="v03a" min="0" max="180" value="20">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Vektor B — sudut</span><span class="ctrl-val" id="v03b-lbl">110°</span></div>
+            <input type="range" id="v03b" min="0" max="180" value="110">
+          </div>
+        </div>
+        <div class="canvas-readout">
+          <span>|a×b| =</span><span id="v03-cp">0.000</span>
+          <span>= area parallelogram</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 04: Normalisasi ───────────────────────────── -->
+  <section id="s04" class="sec">
+    <div class="sec-header">
+      <span class="sec-num">04</span>
+      <h2>Normalisasi</h2>
+      <span class="sec-tag amber">penting sekali</span>
+    </div>
+    <p class="sec-lead">Normalisasi mengubah vektor menjadi panjang 1 (unit vector) sambil mempertahankan arahnya. Hampir semua operasi di ray tracer mengasumsikan vektor arah sudah ternormalisasi.</p>
+    <div class="sec-body">
+      <div>
+        <pre class="formula"><span class="eq">â</span>  = a / |a|   <span class="dim">← unit vector</span>
+
+<span class="eq">|â|</span> = 1.0      <span class="dim">← selalu!</span>
+
+<span class="dim">Perhatian: jangan normalize vektor nol!
+Cek |v| > ε sebelum normalisasi.</span></pre>
+        <div class="insight amber">Bug paling umum di ray tracer: <strong>lupa normalisasi</strong> arah ray atau surface normal. Shading jadi salah, shadow acne muncul, refleksi terlihat aneh. Normalisasi selalu setelah operasi yang bisa mengubah panjang — termasuk setelah cross product.</div>
+        <pre class="code" data-lang="HASKELL"><span class="fn">normalize</span> v@(<span class="ty">Vec3</span> x y z) =
+  <span class="kw">let</span> l = len v
+  <span class="kw">in</span>  <span class="ty">Vec3</span> (x/l) (y/l) (z/l)
+
+<span class="cm">-- Ray direction HARUS unit vector</span>
+<span class="fn">makeRay</span> origin target =
+  <span class="kw">let</span> dir = sub target origin
+  <span class="kw">in</span>  <span class="ty">Ray</span> origin (normalize dir)
+
+<span class="cm">-- Setelah cross product juga!</span>
+<span class="fn">normal</span> p0 p1 p2 =
+  normalize (cross (sub p1 p0) (sub p2 p0))</pre>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="c04"></canvas>
+        <div class="controls">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Sudut vektor</span><span class="ctrl-val" id="v04a-lbl">45°</span></div>
+            <input type="range" id="v04a" min="0" max="360" value="45">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Panjang asli</span><span class="ctrl-val" id="v04l-lbl">1.5</span></div>
+            <input type="range" id="v04l" min="5" max="30" value="15">
+          </div>
+        </div>
+        <div class="canvas-readout">
+          <span>original |v| =</span><span id="v04-len">1.50</span>
+          <span>normalized |v̂| =</span><span>1.00</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 05: Refleksi ──────────────────────────────── -->
+  <section id="s05" class="sec">
+    <div class="sec-header">
+      <span class="sec-num">05</span>
+      <h2>Refleksi</h2>
+      <span class="sec-tag teal">material metal</span>
+    </div>
+    <p class="sec-lead">Vektor refleksi adalah arah sinar setelah memantul di permukaan. Kunci untuk material metal, cermin, dan spekuler pada kaca.</p>
+    <div class="sec-body">
+      <div>
+        <pre class="formula"><span class="eq">r</span> = d − 2(d·n)n
+
+dimana:
+  <span class="eq">d</span> = arah datang  <span class="dim">(incoming, unit vec)</span>
+  <span class="eq">n</span> = surface normal <span class="dim">(unit vec)</span>
+  <span class="eq">r</span> = arah pantul   <span class="dim">(reflected)</span>
+
+<span class="dim">Catatan: d·n biasanya negatif
+(arah datang berlawanan dengan normal)</span></pre>
+        <div class="insight">Untuk metal <em>matte</em>: tambahkan sedikit vektor random ke arah pantul — <code>r + fuzz × randomUnit()</code>. Semakin besar <code>fuzz</code>, semakin blurry pantulannya. Fuzz = 0 → cermin sempurna.</div>
+        <pre class="code" data-lang="HASKELL"><span class="fn">reflect</span> d n =
+  sub d (scale (<span class="li">2</span> * dot d n) n)
+
+<span class="cm">-- Metal material: scatter ray</span>
+<span class="fn">scatterMetal</span> ray normal fuzz = <span class="kw">do</span>
+  rand &lt;- randomUnitVec
+  <span class="kw">let</span> r = reflect (direction ray) normal
+      scattered = add r (scale fuzz rand)
+  <span class="kw">return if</span> dot scattered normal > <span class="li">0</span>
+         <span class="kw">then</span> <span class="ty">Just</span> scattered
+         <span class="kw">else</span> <span class="ty">Nothing</span></pre>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="c05"></canvas>
+        <div class="controls">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Sudut datang</span><span class="ctrl-val" id="v05a-lbl">45°</span></div>
+            <input type="range" id="v05a" min="5" max="80" value="45">
+          </div>
+        </div>
+        <div class="canvas-readout">
+          <span>θᵢ = θᵣ =</span><span id="v05-ang">45°</span>
+          <span>hukum refleksi terpenuhi</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 06: Refraksi ──────────────────────────────── -->
+  <section id="s06" class="sec">
+    <div class="sec-header">
+      <span class="sec-num">06</span>
+      <h2>Refraksi</h2>
+      <span class="sec-tag">glass · dielectric</span>
+    </div>
+    <p class="sec-lead">Refraksi terjadi saat sinar melewati batas dua medium berbeda — udara ke kaca, misalnya. Diatur oleh hukum Snell dan bisa menghasilkan Total Internal Reflection (TIR).</p>
+    <div class="sec-body">
+      <div>
+        <pre class="formula"><span class="eq">n₁ sin θ₁</span> = <span class="eq">n₂ sin θ₂</span>  <span class="dim">(Snell)</span>
+
+<span class="dim">IOR umum: udara=1.0  air=1.33  kaca=1.5</span>
+
+<span class="eq">r⊥</span> = (η/η') · (d + cosθ · n)
+<span class="eq">r∥</span> = −√(1 − |r⊥|²) · n
+<span class="eq">r</span>  = r⊥ + r∥
+
+<span class="dim">TIR jika sin²θ₂ > 1 (tidak bisa refraksi)</span></pre>
+        <div class="insight">Schlick approximation untuk Fresnel: <code>R = R₀ + (1−R₀)(1−cosθ)⁵</code> — gunakan ini untuk memilih secara probabilistik antara refleksi dan refraksi. Di sudut grazing, kaca terlihat lebih seperti cermin.</div>
+        <div class="insight red">TIR hanya bisa terjadi saat sinar berpindah dari medium <em>padat</em> ke <em>renggang</em> (kaca → udara), bukan sebaliknya.</div>
+        <pre class="code" data-lang="HASKELL"><span class="fn">refract</span> d n eta = <span class="cm">-- eta = n1/n2</span>
+  <span class="kw">let</span> cosT    = min (dot (neg d) n) <span class="li">1.0</span>
+      sin2T2  = eta^<span class="li">2</span> * (<span class="li">1</span> - cosT^<span class="li">2</span>)
+  <span class="kw">in if</span> sin2T2 > <span class="li">1</span>
+     <span class="kw">then Nothing</span>  <span class="cm">-- TIR!</span>
+     <span class="kw">else let</span>
+       rPerp = scale eta (add d (scale cosT n))
+       rPar  = scale (-sqrt (<span class="li">1</span> - dot rPerp rPerp)) n
+       <span class="kw">in Just</span> (add rPerp rPar)
+
+<span class="fn">schlick</span> cosine ri =
+  <span class="kw">let</span> r0 = ((<span class="li">1</span>-ri)/(<span class="li">1</span>+ri))^<span class="li">2</span>
+  <span class="kw">in</span>  r0 + (<span class="li">1</span>-r0) * (<span class="li">1</span>-cosine)^<span class="li">5</span></pre>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="c06"></canvas>
+        <div class="controls">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Sudut datang θ₁</span><span class="ctrl-val" id="v06a-lbl">30°</span></div>
+            <input type="range" id="v06a" min="5" max="85" value="30">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>IOR medium 2 (η₂)</span><span class="ctrl-val" id="v06i-lbl">1.5</span></div>
+            <input type="range" id="v06i" min="10" max="30" step="1" value="15">
+          </div>
+        </div>
+        <div class="canvas-readout">
+          <span>θ₂ =</span><span id="v06-ang">19°</span>
+          <span id="v06-status">refraksi</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 07: Ray Equation ──────────────────────────── -->
+  <section id="s07" class="sec">
+    <div class="sec-header">
+      <span class="sec-num">07</span>
+      <h2>Persamaan Ray &amp; Intersection</h2>
+      <span class="sec-tag teal">inti ray tracer</span>
+    </div>
+    <p class="sec-lead">Ray adalah garis dalam ruang 3D, didefinisikan oleh titik asal dan arah. Parameter t menentukan posisi di sepanjang ray — dan menemukan t inilah inti dari ray tracing.</p>
+    <div class="sec-body">
+      <div>
+        <pre class="formula"><span class="eq">P(t)</span> = O + t · D
+
+  <span class="eq">O</span> = origin (titik asal)
+  <span class="eq">D</span> = direction (unit vector)
+  <span class="eq">t</span> = parameter jarak
+
+  t > 0  → di depan kamera  <span class="dim">✓</span>
+  t < 0  → di belakang      <span class="dim">abaikan</span>
+
+<span class="dim">Interseksi bola (center C, radius r):</span>
+<span class="eq">|P(t) − C|²</span> = r²
+<span class="dim">→ persamaan kuadrat dalam t</span></pre>
+        <div class="insight">Simpan batas <code>t_min = 0.001</code> (bukan 0) saat mencari intersection — ini mencegah <em>shadow acne</em>, artifact akibat floating-point error di mana sinar membentur permukaannya sendiri.</div>
+        <pre class="code" data-lang="HASKELL"><span class="kw">data</span> <span class="ty">Ray</span> = <span class="ty">Ray</span> { origin :: <span class="ty">Vec3</span>, dir :: <span class="ty">Vec3</span> }
+
+<span class="fn">at</span> (<span class="ty">Ray</span> o d) t = add o (scale t d)
+
+<span class="cm">-- Interseksi dengan bola</span>
+<span class="fn">hitSphere</span> center radius ray =
+  <span class="kw">let</span> oc   = sub (origin ray) center
+      a    = dot (dir ray) (dir ray)
+      b    = <span class="li">2</span> * dot oc (dir ray)
+      c    = dot oc oc - radius^<span class="li">2</span>
+      disc = b*b - <span class="li">4</span>*a*c
+  <span class="kw">in if</span> disc < <span class="li">0</span>
+     <span class="kw">then Nothing</span>
+     <span class="kw">else let</span> t = (-b - sqrt disc) / (<span class="li">2</span>*a)
+          <span class="kw">in if</span> t > <span class="li">0.001</span>  <span class="cm">-- t_min</span>
+             <span class="kw">then Just</span> t
+             <span class="kw">else Nothing</span></pre>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="c07"></canvas>
+        <div class="controls">
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Arah ray — sudut</span><span class="ctrl-val" id="v07a-lbl">-30°</span></div>
+            <input type="range" id="v07a" min="-80" max="80" value="-30">
+          </div>
+          <div class="ctrl-row">
+            <div class="ctrl-label"><span>Radius bola</span><span class="ctrl-val" id="v07r-lbl">40</span></div>
+            <input type="range" id="v07r" min="10" max="75" value="40">
+          </div>
+        </div>
+        <div class="canvas-readout">
+          <span>intersection:</span><span id="v07-hit">t = 87.3</span>
+          <span id="v07-status">hit</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+// ─── drawing utilities ──────────────────────────────────
+const DEG = Math.PI / 180;
+
+function setup(id) {
+  const c = document.getElementById(id);
+  const dpr = window.devicePixelRatio || 1;
+  const w = c.offsetWidth, h = c.offsetHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const ctx = c.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return { ctx, w, h };
+}
+
+function grid(ctx, cx, cy, w, h) {
+  ctx.strokeStyle = 'rgba(40,60,48,0.8)';
+  ctx.lineWidth = 0.5;
+  for (let x = cx % 30; x < w; x += 30) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+  }
+  for (let y = cy % 30; y < h; y += 30) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+}
+
+function axes(ctx, cx, cy, w, h) {
+  ctx.strokeStyle = 'rgba(90,100,88,0.5)';
+  ctx.lineWidth = 0.5;
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(0, cy); ctx.lineTo(w, cy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx, 0); ctx.lineTo(cx, h); ctx.stroke();
+}
+
+function arrow(ctx, x1, y1, x2, y2, color, width, label) {
+  const dx = x2-x1, dy = y2-y1, l = Math.sqrt(dx*dx+dy*dy);
+  if (l < 1) return;
+  const ux = dx/l, uy = dy/l;
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = width || 1.5;
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(x2, y2);
+  ctx.lineTo(x2 - 9*ux + 4*uy, y2 - 9*uy - 4*ux);
+  ctx.lineTo(x2 - 9*ux - 4*uy, y2 - 9*uy + 4*ux);
+  ctx.closePath(); ctx.fill();
+  if (label) {
+    ctx.font = '11px JetBrains Mono, monospace';
+    ctx.fillText(label, x2 + 7*ux, y2 + 7*uy);
+  }
+  ctx.restore();
+}
+
+// ─── section 01: Vec3 basics ────────────────────────────
+function draw01() {
+  const {ctx, w, h} = setup('c01');
+  const cx = w/2, cy = h/2, sc = 68;
+  ctx.clearRect(0, 0, w, h);
+  grid(ctx, cx, cy, w, h);
+  axes(ctx, cx, cy, w, h);
+  const a = parseInt(document.getElementById('v01a').value);
+  const b = parseInt(document.getElementById('v01b').value);
+  document.getElementById('v01a-lbl').textContent = a + '°';
+  document.getElementById('v01b-lbl').textContent = b + '°';
+  const ax = Math.cos(a*DEG)*sc, ay = -Math.sin(a*DEG)*sc;
+  const bx = Math.cos(b*DEG)*sc, by = -Math.sin(b*DEG)*sc;
+  const sx = ax+bx, sy = ay+by;
+  ctx.setLineDash([4, 3]);
+  ctx.strokeStyle = 'rgba(90,100,88,0.4)'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(cx+ax, cy+ay); ctx.lineTo(cx+sx, cy+sy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx+bx, cy+by); ctx.lineTo(cx+sx, cy+sy); ctx.stroke();
+  ctx.setLineDash([]);
+  arrow(ctx, cx, cy, cx+ax, cy+ay, '#58b2f8', 2, 'a');
+  arrow(ctx, cx, cy, cx+bx, cy+by, '#e8a232', 2, 'b');
+  arrow(ctx, cx, cy, cx+sx, cy+sy, '#28d4ae', 2.5, 'a+b');
+}
+
+// ─── section 02: Dot product ────────────────────────────
+function draw02() {
+  const {ctx, w, h} = setup('c02');
+  const cx = w/2, cy = h/2, sc = 72;
+  ctx.clearRect(0, 0, w, h);
+  grid(ctx, cx, cy, w, h);
+  axes(ctx, cx, cy, w, h);
+  const a = parseInt(document.getElementById('v02a').value);
+  const b = parseInt(document.getElementById('v02b').value);
+  document.getElementById('v02a-lbl').textContent = a + '°';
+  document.getElementById('v02b-lbl').textContent = b + '°';
+  const ax = Math.cos(a*DEG), ay = -Math.sin(a*DEG);
+  const bx = Math.cos(b*DEG), by = -Math.sin(b*DEG);
+  const dp = ax*bx + ay*by;
+  const ang = Math.round(Math.acos(Math.max(-1, Math.min(1, dp))) / DEG);
+  document.getElementById('v02-dp').textContent = dp.toFixed(3);
+  document.getElementById('v02-ang').textContent = ang + '°';
+  // projection dashed
+  ctx.strokeStyle = 'rgba(90,100,88,0.4)'; ctx.lineWidth = 0.8; ctx.setLineDash([3, 3]);
+  ctx.beginPath(); ctx.moveTo(cx+bx*sc, cy+by*sc); ctx.lineTo(cx+ax*dp*sc, cy+ay*dp*sc); ctx.stroke();
+  ctx.setLineDash([]);
+  // arc
+  const arad = a * DEG, brad = b * DEG;
+  ctx.strokeStyle = 'rgba(90,100,88,0.5)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(cx, cy, 28, -arad, -brad, a > b); ctx.stroke();
+  arrow(ctx, cx, cy, cx+ax*sc, cy+ay*sc, '#58b2f8', 2, 'a');
+  arrow(ctx, cx, cy, cx+bx*sc, cy+by*sc, '#e8a232', 2, 'b');
+  const c = dp > 0.1 ? '#28d4ae' : dp < -0.1 ? '#f07878' : '#717568';
+  ctx.font = '11px JetBrains Mono, monospace'; ctx.fillStyle = c;
+  ctx.fillText(dp > 0.1 ? 'cosθ > 0' : dp < -0.1 ? 'cosθ < 0' : 'cosθ ≈ 0', 8, 16);
+}
+
+// ─── section 03: Cross product ──────────────────────────
+function draw03() {
+  const {ctx, w, h} = setup('c03');
+  const cx = w/2, cy = h/2, sc = 68;
+  ctx.clearRect(0, 0, w, h);
+  grid(ctx, cx, cy, w, h);
+  axes(ctx, cx, cy, w, h);
+  const a = parseInt(document.getElementById('v03a').value);
+  const b = parseInt(document.getElementById('v03b').value);
+  document.getElementById('v03a-lbl').textContent = a + '°';
+  document.getElementById('v03b-lbl').textContent = b + '°';
+  const ax = Math.cos(a*DEG)*sc, ay = -Math.sin(a*DEG)*sc;
+  const bx = Math.cos(b*DEG)*sc, by = -Math.sin(b*DEG)*sc;
+  const cross2d = (ax*(-by) - (-ay)*bx) / (sc*sc);
+  document.getElementById('v03-cp').textContent = Math.abs(cross2d).toFixed(3);
+  ctx.fillStyle = 'rgba(40,212,174,0.12)';
+  ctx.beginPath();
+  ctx.moveTo(cx,cy); ctx.lineTo(cx+ax,cy+ay); ctx.lineTo(cx+ax+bx,cy+ay+by); ctx.lineTo(cx+bx,cy+by);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(40,212,174,0.35)'; ctx.lineWidth = 0.5;
+  ctx.stroke();
+  arrow(ctx, cx, cy, cx+ax, cy+ay, '#58b2f8', 2, 'a');
+  arrow(ctx, cx, cy, cx+bx, cy+by, '#e8a232', 2, 'b');
+  const crossColor = cross2d > 0 ? '#28d4ae' : '#f07878';
+  const lx = cx + (ax+bx)/2, ly = cy + (ay+by)/2;
+  ctx.font = '12px JetBrains Mono, monospace'; ctx.fillStyle = crossColor;
+  ctx.fillText(cross2d > 0 ? '⊙ a×b' : '⊗ a×b', lx - 20, ly - 10);
+}
+
+// ─── section 04: Normalization ──────────────────────────
+function draw04() {
+  const {ctx, w, h} = setup('c04');
+  const cx = w/2, cy = h/2;
+  ctx.clearRect(0, 0, w, h);
+  grid(ctx, cx, cy, w, h);
+  axes(ctx, cx, cy, w, h);
+  const a = parseInt(document.getElementById('v04a').value);
+  const lv = parseInt(document.getElementById('v04l').value);
+  const scale = lv * 5;
+  document.getElementById('v04a-lbl').textContent = a + '°';
+  document.getElementById('v04l-lbl').textContent = (scale/50).toFixed(1);
+  document.getElementById('v04-len').textContent = (scale/50).toFixed(2);
+  const vx = Math.cos(a*DEG), vy = -Math.sin(a*DEG);
+  // unit circle
+  ctx.beginPath(); ctx.arc(cx, cy, 50, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(90,100,88,0.4)'; ctx.lineWidth = 0.8; ctx.setLineDash([4, 3]);
+  ctx.stroke(); ctx.setLineDash([]);
+  ctx.font = '10px JetBrains Mono, monospace'; ctx.fillStyle = 'rgba(90,100,88,0.6)';
+  ctx.fillText('unit circle', cx + 36, cy - 38);
+  arrow(ctx, cx, cy, cx + vx*scale, cy + vy*scale, '#e8a232', 2, 'v');
+  arrow(ctx, cx, cy, cx + vx*50, cy + vy*50, '#28d4ae', 2.5, 'v̂');
+}
+
+// ─── section 05: Reflection ─────────────────────────────
+function draw05() {
+  const {ctx, w, h} = setup('c05');
+  const sx = w/2, sy = h * 0.58;
+  ctx.clearRect(0, 0, w, h);
+  const a = parseInt(document.getElementById('v05a').value);
+  document.getElementById('v05a-lbl').textContent = a + '°';
+  document.getElementById('v05-ang').textContent = a + '°';
+  // surface
+  ctx.strokeStyle = 'rgba(90,100,88,0.7)'; ctx.lineWidth = 1.5; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(16, sy); ctx.lineTo(w-16, sy); ctx.stroke();
+  // normal
+  ctx.strokeStyle = 'rgba(90,100,88,0.4)'; ctx.lineWidth = 1; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - 85); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = '11px JetBrains Mono, monospace'; ctx.fillStyle = 'rgba(90,100,88,0.7)';
+  ctx.fillText('n', sx + 5, sy - 76);
+  const L = 80;
+  const drad = a * DEG;
+  const dx = -Math.sin(drad), dy = Math.cos(drad);
+  const dn2 = 2 * (dx*0 + dy*(-1));
+  const rx = dx - dn2*0, ry = dy - dn2*(-1);
+  // angle arcs
+  ctx.strokeStyle = 'rgba(90,100,88,0.4)'; ctx.lineWidth = 0.8; ctx.setLineDash([2,2]);
+  ctx.beginPath(); ctx.arc(sx, sy, 32, -Math.PI/2, -Math.PI/2 + drad); ctx.stroke();
+  ctx.beginPath(); ctx.arc(sx, sy, 32, -Math.PI/2, -Math.PI/2 - drad, true); ctx.stroke();
+  ctx.setLineDash([]);
+  // angle labels
+  ctx.font = '10px JetBrains Mono, monospace'; ctx.fillStyle = 'rgba(113,117,104,0.9)';
+  ctx.fillText('θᵢ', sx - 52, sy - 38);
+  ctx.fillText('θᵣ', sx + 24, sy - 38);
+  arrow(ctx, sx + (-dx)*L, sy + (-dy)*L, sx, sy, '#e8a232', 2, 'd');
+  arrow(ctx, sx, sy, sx + rx*L, sy + ry*L, '#28d4ae', 2, 'r');
+  // medium label
+  ctx.font = '10px JetBrains Mono, monospace'; ctx.fillStyle = 'rgba(90,100,88,0.5)';
+  ctx.fillText('permukaan', 20, sy + 16);
+}
+
+// ─── section 06: Refraction ─────────────────────────────
+function draw06() {
+  const {ctx, w, h} = setup('c06');
+  const sx = w/2, sy = h * 0.44;
+  ctx.clearRect(0, 0, w, h);
+  const a = parseInt(document.getElementById('v06a').value);
+  const ior = parseInt(document.getElementById('v06i').value) / 10;
+  document.getElementById('v06a-lbl').textContent = a + '°';
+  document.getElementById('v06i-lbl').textContent = ior.toFixed(1);
+  // medium fill
+  ctx.fillStyle = 'rgba(58,130,200,0.10)';
+  ctx.fillRect(0, sy, w, h - sy);
+  // interface
+  ctx.strokeStyle = 'rgba(90,130,180,0.5)'; ctx.lineWidth = 1; ctx.setLineDash([4,3]);
+  ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke();
+  // normal
+  ctx.strokeStyle = 'rgba(90,100,88,0.35)'; ctx.lineWidth = 0.8;
+  ctx.beginPath(); ctx.moveTo(sx, sy - 70); ctx.lineTo(sx, sy + 85); ctx.stroke();
+  ctx.setLineDash([]);
+  // labels
+  ctx.font = '10px JetBrains Mono, monospace'; ctx.fillStyle = 'rgba(113,117,104,0.8)';
+  ctx.fillText('n₁ = 1.0', 10, sy - 8);
+  ctx.fillText('n₂ = ' + ior.toFixed(1), 10, sy + 18);
+  const theta1 = a * DEG;
+  const L = 78;
+  const dx = -Math.sin(theta1), dy = Math.cos(theta1);
+  arrow(ctx, sx + (-dx)*L, sy - dy*L, sx, sy, '#e8a232', 2, 'd');
+  const sinT2 = Math.sin(theta1) / ior;
+  if (sinT2 <= 1) {
+    const theta2 = Math.asin(sinT2);
+    const rx = Math.sin(theta2), ry = Math.cos(theta2);
+    arrow(ctx, sx, sy, sx + rx*L, sy + ry*L, '#28d4ae', 2, 'r');
+    document.getElementById('v06-ang').textContent = Math.round(theta2/DEG) + '°';
+    document.getElementById('v06-status').textContent = 'refraksi';
+    document.getElementById('v06-status').style.color = '#28d4ae';
+    ctx.font = '10px JetBrains Mono, monospace'; ctx.fillStyle = 'rgba(113,117,104,0.8)';
+    ctx.fillText('θ₁=' + a + '°', sx - 68, sy - 32);
+    ctx.fillText('θ₂=' + Math.round(theta2/DEG) + '°', sx + 12, sy + 32);
+  } else {
+    const rx = -dx, ry = -dy;
+    arrow(ctx, sx, sy, sx + rx*L, sy + ry*L, '#f07878', 2, 'TIR');
+    document.getElementById('v06-ang').textContent = '—';
+    document.getElementById('v06-status').textContent = 'total internal reflection';
+    document.getElementById('v06-status').style.color = '#f07878';
+  }
+}
+
+// ─── section 07: Ray equation ───────────────────────────
+function draw07() {
+  const {ctx, w, h} = setup('c07');
+  const ox = w * 0.14, oy = h / 2;
+  ctx.clearRect(0, 0, w, h);
+  grid(ctx, ox, oy, w, h);
+  const a = parseInt(document.getElementById('v07a').value);
+  const r = parseInt(document.getElementById('v07r').value);
+  document.getElementById('v07a-lbl').textContent = (a >= 0 ? '+' : '') + a + '°';
+  document.getElementById('v07r-lbl').textContent = r;
+  const dx = Math.cos(a*DEG), dy = -Math.sin(a*DEG);
+  const cx2 = w * 0.62, cy2 = oy;
+  // sphere
+  ctx.beginPath(); ctx.arc(cx2, cy2, r, 0, Math.PI*2);
+  ctx.strokeStyle = 'rgba(113,117,104,0.7)'; ctx.lineWidth = 1.5; ctx.fill();
+  ctx.fillStyle = 'rgba(58,130,200,0.14)'; ctx.fill();
+  ctx.stroke();
+  // intersection
+  const ocx = ox - cx2, ocy = oy - cy2;
+  const A = dx*dx + dy*dy;
+  const B = 2*(ocx*dx + ocy*dy);
+  const C = ocx*ocx + ocy*ocy - r*r;
+  const disc = B*B - 4*A*C;
+  let tHit = -1;
+  if (disc >= 0) {
+    const t1 = (-B - Math.sqrt(disc)) / (2*A);
+    const t2 = (-B + Math.sqrt(disc)) / (2*A);
+    tHit = t1 > 1 ? t1 : (t2 > 1 ? t2 : -1);
+  }
+  const rayLen = tHit > 0 ? Math.min(tHit, w * 0.9) : w * 0.88;
+  const hitX = ox + dx * rayLen, hitY = oy + dy * rayLen;
+  arrow(ctx, ox, oy, hitX, hitY, tHit > 0 ? '#58b2f8' : 'rgba(113,117,104,0.6)', 2);
+  if (tHit > 0) {
+    ctx.beginPath(); ctx.arc(hitX, hitY, 4, 0, Math.PI*2);
+    ctx.fillStyle = '#28d4ae'; ctx.fill();
+    const nx = (hitX - cx2) / r, ny = (hitY - cy2) / r;
+    arrow(ctx, hitX, hitY, hitX + nx*36, hitY + ny*36, '#f07878', 1.5, 'n');
+    ctx.font = '11px JetBrains Mono, monospace'; ctx.fillStyle = '#28d4ae';
+    ctx.fillText('t=' + Math.round(tHit), hitX + 8, hitY - 8);
+    document.getElementById('v07-hit').textContent = 't = ' + Math.round(tHit);
+    document.getElementById('v07-status').textContent = 'hit';
+    document.getElementById('v07-status').style.color = '#28d4ae';
+  } else {
+    document.getElementById('v07-hit').textContent = 'Δ < 0';
+    document.getElementById('v07-status').textContent = 'miss';
+    document.getElementById('v07-status').style.color = '#f07878';
+  }
+  // origin dot
+  ctx.beginPath(); ctx.arc(ox, oy, 4, 0, Math.PI*2);
+  ctx.fillStyle = '#e8a232'; ctx.fill();
+  ctx.font = '11px JetBrains Mono, monospace'; ctx.fillStyle = '#e8a232';
+  ctx.fillText('O', ox - 14, oy);
+  // label
+  ctx.font = '10px JetBrains Mono, monospace'; ctx.fillStyle = 'rgba(113,117,104,0.7)';
+  ctx.fillText('P(t) = O + tD', ox + 16, oy - 12);
+}
+
+// ─── wire up sliders ────────────────────────────────────
+function wire(ids, fn) {
+  ids.forEach(id => document.getElementById(id).addEventListener('input', fn));
+}
+wire(['v01a','v01b'], draw01);
+wire(['v02a','v02b'], draw02);
+wire(['v03a','v03b'], draw03);
+wire(['v04a','v04l'], draw04);
+wire(['v05a'], draw05);
+wire(['v06a','v06i'], draw06);
+wire(['v07a','v07r'], draw07);
+
+// ─── scroll-spy ─────────────────────────────────────────
+const sections = ['s01','s02','s03','s04','s05','s06','s07'];
+const navItems = document.querySelectorAll('.nav-item');
+
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      navItems.forEach(n => {
+        n.classList.toggle('active', n.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.35 });
+
+sections.forEach(id => {
+  const el = document.getElementById(id);
+  if (el) observer.observe(el);
+});
+
+// ─── draw all on load + resize ──────────────────────────
+const drawAll = () => { draw01(); draw02(); draw03(); draw04(); draw05(); draw06(); draw07(); };
+window.addEventListener('load', () => setTimeout(drawAll, 100));
+window.addEventListener('resize', drawAll);
+</script>
+</body>
+</html>
